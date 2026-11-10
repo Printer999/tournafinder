@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from datetime import date, timedelta
+
+# Workaround für pyyaml auf Windows mit Python 3.15:
+# Erzwingt das pure-Python fallback ohne C-Erweiterung
+if sys.platform == "win32" and sys.version_info >= (3, 15):
+    os.environ["PYYAML_FORCE_LIBYAML"] = "0"
 
 from .config import load_config
 from .fetcher import fetch_tournaments
