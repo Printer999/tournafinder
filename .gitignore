@@ -8,3 +8,23 @@ wheels/
 
 # Virtual environments
 .venv
+
+# State and config (personal data)
+state.json
+state.json.bak
+state.json.tmp
+config.yaml
+
+# Geocoding-Cache (wird zur Laufzeit aufgebaut)
+geocache.json
+geocache.json.tmp
+
+# Datenbank und Logs (zur Laufzeit erzeugt)
+tournaments.db
+tournaments.db-wal
+tournaments.db-shm
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

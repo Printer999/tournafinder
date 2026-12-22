@@ -1,0 +1,61 @@
+# Tournament Finder Konfiguration – Vorlage
+# Kopieren nach config.yaml und anpassen.
+
+# Standort für Radius-Suche (PLZ, Ort)
+location:
+  postal_code: "89134"
+  name: "Arnegg/Blaustein"
+
+# Suchradius in Kilometern
+search_radius_km: 50
+
+# Datumspanne für die Suche (relativ zum aktuellen Tag)
+date_range:
+  days_ahead: 90    # Wie viele Tage in die Zukunft suchen?
+  days_behind: 7    # Wie viele Tage zurück (für Nachschau)?
+
+# ntfy.sh Benachrichtigungen
+ntfy:
+  topic: "DEIN-GEHEIMES-TOPIC"   # eigener, zufälliger Topic-Name auf ntfy.sh
+  priority: 3       # 1=min, 2=low, 3=normal, 4=high, 5=max
+  tags: ["trophy", "badminton"]
+  # Erinnerung an den Meldeschluss (Tage vorher)
+  reminder_days_before: 5
+
+# Scan-Intervall (in Tagen)
+scan_interval_days: 7
+
+# Pfad zum State-File (speichert bereits benachrichtigte Turniere)
+state_file: "state.json"
+
+# State-Einträge älter als X Tage werden automatisch entfernt
+state_prune_days: 180
+
+# Persistentes Cache-File für Orts-Geocoding (Nominatim/OpenStreetMap)
+geocode_cache_file: "geocache.json"
+
+# SQLite-Datenbank: speichert alle gefundenen Turniere (Duplikat-Vermeidung)
+database_file: "tournaments.db"
+
+# Zeitplan für den Daemon-Modus (--daemon): Uhrzeiten im Format HH:MM.
+# days_of_week optional einschränken, z.B. [0, 1, 2, 3, 4] = Mo–Fr;
+# leer weglassen = täglich.
+schedule:
+  times: ["09:00", "21:00"]
+  # days_of_week: []
+
+# Web-Zugriff auf die Datenbank (läuft im Daemon-Modus).
+# Für Internet-Zugriff den Server per Tunnel exponieren (siehe README),
+# niemals ungeschützt direkt port-forwarden.
+web:
+  enabled: true
+  host: "127.0.0.1"     # nur lokal binden; Exponierung über Tunnel
+  port: 8080
+  token: "HIER-EIN-SICHERES-ZUFALLSTOKEN-EINTRAGEN"
+
+# Fehlerbenachrichtigungen per ntfy (Daemon-Modus)
+notify_errors: true
+error_notify_cooldown_minutes: 60   # max. 1 Fehler-Push pro Stunde
+
+# Logdatei für den Dauerbetrieb (leer = nur Konsole)
+log_file: "tournament-finder.log"

@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import math
+import time
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+import requests
+
+logger = logging.getLogger(__name__)
 
 # PLZ-Koordinaten (Mittelpunkt der PLZ-Gebiete)
 # Quelle: OpenStreetMap / geonames
@@ -66,6 +75,92 @@ _PLZ_COORDINATES: dict[str, tuple[float, float]] = {
     "73437": (48.8300, 10.0500),  # Westhausen
 }
 
+# Cache für Nominatim-Ergebnisse, um API-Aufrufe zu minimieren
+_nominatim_cache: dict[str, tuple[float, float]] = {}
+
+# Persistentes Disk-Cache für Ort-/PLZ-Lookups (überlebt Programmstarts)
+_disk_cache_file: Path | None = None
+_last_nominatim_request: float = 0.0
+# Nominatim-Nutzungsrichtlinie: max. 1 Anfrage/Sekunde
+_NOMINATIM_MIN_INTERVAL_S = 1.1
+
+
+def configure_cache_file(path: str | Path | None) -> None:
+    """Setze Datei für das persistente Geocoding-Cache."""
+    global _disk_cache_file
+    _disk_cache_file = Path(path) if path else None
+    _load_disk_cache()
+
+
+def _load_disk_cache() -> None:
+    if _disk_cache_file is None or not _disk_cache_file.exists():
+        return
+    try:
+        with open(_disk_cache_file, encoding="utf-8") as f:
+            data = json.load(f)
+        for key, value in data.items():
+            _nominatim_cache.setdefault(key, (float(value[0]), float(value[1])))
+        logger.debug("Geocoding-Cache geladen: %d Einträge aus %s",
+                     len(data), _disk_cache_file)
+    except (json.JSONDecodeError, OSError, ValueError, TypeError) as e:
+        logger.warning("Geocoding-Cache unlesbar (%s): %s", _disk_cache_file, e)
+
+
+def _save_disk_cache() -> None:
+    if _disk_cache_file is None:
+        return
+    try:
+        _disk_cache_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = str(_disk_cache_file) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(_nominatim_cache, f, ensure_ascii=False, indent=2)
+        import os
+        os.replace(tmp, str(_disk_cache_file))
+    except OSError as e:
+        logger.warning("Geocoding-Cache konnte nicht gespeichert werden: %s", e)
+
+
+def _throttle_nominatim() -> None:
+    """Warte mindestens 1 Sekunde zwischen Nominatim-Anfragen (Nutzungsrichtlinie)."""
+    global _last_nominatim_request
+    now = time.monotonic()
+    wait = _NOMINATIM_MIN_INTERVAL_S - (now - _last_nominatim_request)
+    if wait > 0:
+        time.sleep(wait)
+    _last_nominatim_request = time.monotonic()
+
+
+def _nominatim_lookup(params: dict, cache_key: str) -> tuple[float, float] | None:
+    """Gemeinsame Nominatim-Abfrage mit Cache, Throttling und Disk-Persistenz."""
+    cached = _nominatim_cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    _throttle_nominatim()
+    url = "https://nominatim.openstreetmap.org/search"
+    headers = {
+        "User-Agent": "Tournament-Finder/1.0 (+https://github.com/Printer999/tournament-finder)",
+    }
+
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+        response.raise_for_status()
+        results = response.json()
+
+        if results:
+            lat = float(results[0]["lat"])
+            lon = float(results[0]["lon"])
+            _nominatim_cache[cache_key] = (lat, lon)
+            _save_disk_cache()
+            logger.debug("Nominatim-Treffer für %r: (%.4f, %.4f)", cache_key, lat, lon)
+            return (lat, lon)
+
+        logger.debug("Keine Nominatim-Ergebnisse für %r", cache_key)
+        return None
+    except requests.RequestException as e:
+        logger.warning("Nominatim-Anfrage fehlgeschlagen für %r: %s", cache_key, e)
+        return None
+
 
 @dataclass(frozen=True)
 class Coordinates:
@@ -92,20 +187,55 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def get_coordinates(postal_code: str) -> Coordinates | None:
-    """Liefere Koordinaten für eine PLZ."""
+    """Liefere Koordinaten für eine PLZ (hardcoded oder via Nominatim-Fallback)."""
     coords = _PLZ_COORDINATES.get(postal_code)
     if coords is not None:
         return Coordinates(latitude=coords[0], longitude=coords[1])
+
+    # Fallback: Nominatim-API von OpenStreetMap
+    cached = _nominatim_cache.get(postal_code)
+    if cached is not None:
+        return Coordinates(latitude=cached[0], longitude=cached[1])
+
+    result = _lookup_nominatim(postal_code)
+    if result is not None:
+        _nominatim_cache[postal_code] = result
+        return Coordinates(latitude=result[0], longitude=result[1])
+
+    return None
+
+
+def _lookup_nominatim(postal_code: str) -> tuple[float, float] | None:
+    """Suche Koordinaten für eine PLZ über die Nominatim-API."""
+    return _nominatim_lookup(
+        {"postalcode": postal_code, "countrycodes": "de", "format": "json", "limit": 1},
+        cache_key=f"plz:{postal_code}",
+    )
+
+
+def get_city_coordinates(city: str) -> Coordinates | None:
+    """Liefere Koordinaten für einen Ortsnamen (via Nominatim, gecacht)."""
+    if not city:
+        return None
+    key = f"city:{city.strip().lower()}"
+    result = _nominatim_lookup(
+        {"q": city.strip(), "countrycodes": "de", "format": "json", "limit": 1},
+        cache_key=key,
+    )
+    if result is not None:
+        return Coordinates(latitude=result[0], longitude=result[1])
     return None
 
 
 def distance_km(
-    postal_code: str, target_postal_code: str | None = None,
-    lat: float | None = None, lon: float | None = None,
+    postal_code: str,
+    target_postal_code: str | None = None,
+    lat: float | None = None,
+    lon: float | None = None,
 ) -> float | None:
     """
     Berechne Distanz zwischen zwei PLZ oder zu einer Koordinate.
-    
+
     Gibt Distanz in km zurück oder None wenn Koordinaten nicht verfügbar.
     """
     source = get_coordinates(postal_code)
@@ -117,9 +247,9 @@ def distance_km(
         if target is None:
             return None
         return haversine_km(source.latitude, source.longitude,
-                           target.latitude, target.longitude)
-    
+                            target.latitude, target.longitude)
+
     if lat is not None and lon is not None:
         return haversine_km(source.latitude, source.longitude, lat, lon)
-    
+
     return None

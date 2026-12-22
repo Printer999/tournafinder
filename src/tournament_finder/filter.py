@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from .geolocation import distance_km
+from .geolocation import distance_km, get_city_coordinates, get_coordinates, haversine_km
 from .fetcher import Tournament
 
 logger = logging.getLogger(__name__)
@@ -27,6 +27,7 @@ def filter_tournaments(
     start_date: date | None = None,
     end_date: date | None = None,
     reminder_days_before: int = 5,
+    today: date | None = None,
 ) -> FilterResult:
     """
     Filtere Turniere nach Standort und Datum.
@@ -38,10 +39,14 @@ def filter_tournaments(
         start_date: Startdatum der Suche
         end_date: Enddatum der Suche
         reminder_days_before: Tage vor Meldeschluss für Erinnerung
+        today: Referenzdatum für Erinnerungen (Standard: date.today())
     
     Returns:
         FilterResult mit neuen Turnieren und Erinnerungen
     """
+    if today is None:
+        today = date.today()
+
     new_tournaments = []
     reminders = []
 
@@ -57,9 +62,9 @@ def filter_tournaments(
             new_tournaments.append(tournament)
             
             # Prüfe auf Erinnerungsbedarf (Meldeschluss)
-            reminder = _check_reminder(
+            reminder = check_reminder(
                 tournament, 
-                date.today(), 
+                today,
                 reminder_days_before
             )
             if reminder:
@@ -89,36 +94,94 @@ def _is_in_date_range(
     return True
 
 
+def _extract_city(location: str) -> str | None:
+    """Extrahiere einen Ortsnamen aus einem Standort-String.
+
+    Das DBV-Format ist typischerweise 'Ausrichter | Ort'
+    (z.B. 'BV Berlin-Brandenburg - Spielausschuss | Potsdam').
+    """
+    if not location:
+        return None
+    if "|" in location:
+        part = location.rsplit("|", 1)[-1].strip()
+        if part:
+            return part
+    cleaned = location.strip()
+    return cleaned or None
+
+
+def _parse_distance_annotation(location: str) -> float | None:
+    """Extrahiere die Distanzangabe aus einem Standort-String.
+
+    Wenn auf dbv.turnier.de mit PLZ+Distanz gesucht wird, haengt der
+    Suchende die Entfernung direkt an den Standort an, z.B.:
+    'Baden-Wuerttemberg Badminton Verband | Dornstadt [05-0006] (5,8 km)'
+    """
+    match = re.search(r'\(\s*(\d+(?:[.,]\d+)?)\s*km\s*\)', location or "")
+    if match:
+        return float(match.group(1).replace(",", "."))
+    return None
+
+
 def _check_distance(location: str, postal_code: str, radius_km: int) -> bool:
     """
     Prüfe ob ein Standort im Radius liegt.
-    
-    Da wir keine PLZ in den Turnierdaten haben, versuchen wir
-    den Ort zu matchen oder die Distanz zu schätzen.
+
+    Strategie:
+    1. Distanzangabe aus dem Standort-String parsen, wenn DBV sie
+       mitliefert ('... (5,8 km)') – das ist genau und kostet keine
+       externen Anfragen.
+    2. Sonst: 5-stellige PLZ extrahieren und PLZ-zu-PLZ berechnen.
+    3. Sonst: Ortsname per Nominatim geokodieren (persistent gecacht).
+    4. Wenn nicht auflösbar: fail-open (Turnier behalten + Warning),
+       damit nicht alle Turniere verschwinden.
     """
-    # Extrahiere die PLZ aus dem Standort-String
+    location = location or ""
+
+    # 1) Vom Server gelieferte Distanzangabe bevorzugen
+    annotated_dist = _parse_distance_annotation(location)
+    if annotated_dist is not None:
+        in_radius = annotated_dist <= radius_km
+        logger.debug("Standort-Distanzangabe: %.1f km %s %d km",
+                     annotated_dist, "<=" if in_radius else ">", radius_km)
+        return in_radius
+
+    # 2) PLZ-basierte Distanz wenn vorhanden
     plz_match = re.search(r'(\d{5})', location)
-    if not plz_match:
-        logger.debug("Keine PLZ im Standort gefunden: %s", location)
-        return False
-    
-    target_plz = plz_match.group(1)
-    
-    # Berechne Distanz
-    dist = distance_km(postal_code, target_plz)
-    
-    if dist is None:
-        logger.debug("Distanz nicht berechenbar für PLZ %s", target_plz)
-        return False
-    
-    in_radius = dist <= radius_km
-    if in_radius:
-        logger.debug("Turnier im Radius: %.1f km <= %d km", dist, radius_km)
-    
-    return in_radius
+    if plz_match:
+        dist = distance_km(postal_code, plz_match.group(1))
+        if dist is not None:
+            in_radius = dist <= radius_km
+            if in_radius:
+                logger.debug("Turnier im Radius: %.1f km <= %d km", dist, radius_km)
+            return in_radius
+        logger.debug("PLZ %s nicht auflösbar, versuche Ortsname-Fallback", plz_match.group(1))
+
+    # 2) Ortsname-Geocoding als Fallback
+    city = _extract_city(location)
+    if city:
+        city_coords = get_city_coordinates(city)
+        home_coords = get_coordinates(postal_code)
+        if city_coords is not None and home_coords is not None:
+            dist = haversine_km(
+                home_coords.latitude, home_coords.longitude,
+                city_coords.latitude, city_coords.longitude,
+            )
+            in_radius = dist <= radius_km
+            logger.debug("Ort %r: %.1f km %s %d km",
+                         city, dist, "<=" if in_radius else ">", radius_km)
+            return in_radius
+        logger.debug("Ort %r nicht geokodierbar", city)
+
+    # 3) Fail-open: besser ein zu weit entferntes Turnier zeigen als
+    #    ein lokales Turnier verpassen
+    logger.warning(
+        "Standort '%s' nicht auflösbar – Turnier wird behalten (fail-open)", location
+    )
+    return True
 
 
-def _check_reminder(
+def check_reminder(
     tournament: Tournament,
     today: date,
     reminder_days_before: int,
