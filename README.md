@@ -46,6 +46,50 @@ Die Konfiguration erfolgt über die `config.yaml` im Projektverzeichnis
 (Vorlage: `config.example.yaml`). Die Datei ist bewusst nicht versioniert,
 da sie persönliche Daten (ntfy-Topic, Standort, Web-Token) enthält.
 
+### Bequem per Terminal: `tournament-finder config`
+
+Alle Einstellungen lassen sich auch direkt per Terminal anzeigen und
+ändern – ohne die YAML-Datei von Hand zu bearbeiten:
+
+```bash
+tournament-finder config keys                     # verfügbare Schlüssel + Typen
+tournament-finder config show                      # alle Werte (Geheimnisse ••••)
+tournament-finder config show --secrets            # … inkl. Klartext
+tournament-finder config get web.port              # einzelner Wert als JSON
+tournament-finder config set search_radius_km 75   # Wert setzen (validiert!)
+tournament-finder config set web.password <pw>     # Login-Passwort ändern
+tournament-finder config unset ntfy.topic          # Wert entfernen (Default wirkt)
+tournament-finder config generate-password --apply  # sicheres Passwort erzeugen + übernehmen
+tournament-finder config generate-token --apply     # sicheres API-Token erzeugen + übernehmen
+tournament-finder config wizard                     # interaktiver Assistent durch alles
+```
+
+Eigenschaften der Schreibbefehle (`set`/`unset`/`generate-* --apply`):
+
+- **Validierung vor dem Schreiben**: Die komplette Konfiguration wird gegen
+  dieselben Regeln geprüft wie beim Laden (z.B. `web.token` Pflicht bei
+  aktivem Web-Server, Zeitformate, Bereichswerte). Bei einem Fehler bleibt
+  die Datei unverändert.
+- **Sicherung**: Vor dem Überschreiben wird `config.yaml.bak` angelegt
+  (abschaltbar mit `--no-backup`).
+- **Unbekannte Schlüssel** in der Datei bleiben erhalten.
+- **Hinweis zur Wirksamkeit**: `web.token`/`web.password` werden vom
+  laufenden Daemon beim nächsten Login automatisch nachgeladen
+  (Hot-Reload – kein Neustart nötig). Alle anderen Änderungen brauchen
+  einen Daemon-Neustart; mit `--restart` passiert das direkt:
+  `tournament-finder config set web.port 9090 --restart`.
+
+### Daemon steuern per Terminal: `tournament-finder service` (Windows)
+
+```bash
+tournament-finder service status    # Task-Scheduler, laufende Prozesse, Web-Port
+tournament-finder service start     # Daemon starten
+tournament-finder service stop      # Daemon stoppen
+tournament-finder service restart   # neu starten (nach Konfigurationsänderung)
+```
+
+### config.yaml im Detail
+
 ```yaml
 # Standort für Radius-Suche (PLZ, Ort)
 location:
@@ -97,6 +141,7 @@ web:
   host: "127.0.0.1"     # nur lokal binden; Exponierung über Tunnel
   port: 8080
   token: "HIER-EIN-SICHERES-ZUFALLSTOKEN-EINTRAGEN"
+  password: ""           # Browser-Login-Passwort; leer = Token dient als Passwort
 
 # Fehlerbenachrichtigungen per ntfy
 notify_errors: true
@@ -169,7 +214,14 @@ unbefugtem Zugriff. ihn nicht weitergeben und bei Verdacht rotieren
 | `GET /health` | nein | Liveness-Check |
 
 Authentifizierung per `Authorization: Bearer <token>`-Header oder
-`?token=<token>`-Query-Parameter.
+`?token=<token>`-Query-Parameter. Der Browser-Dashboard-Login (`/login`)
+verwendet `web.password` (falls gesetzt, sonst `web.token`).
+
+**Wichtig – Passwort-Änderungen:** `web.token` und `web.password` werden
+vom laufenden Daemon bei jeder Login-Prüfung neu aus der `config.yaml`
+geladen (Hot-Reload). Ein neues Passwort ist also **sofort** wirksam –
+auch ohne Daemon-Neustart, z.B. nach `tournament-finder config set
+web.password <neues-passwort>` oder nach einer erneuten Installation.
 
 ## Architektur
 
@@ -177,6 +229,12 @@ Das Tool besteht aus mehreren Modulen:
 
 - **config.py**: Lädt und validiert die Konfiguration aus config.yaml
   (inkl. Zeitplan-Formate, Web-Token-Pflicht bei aktivem Web-Server)
+- **configcli.py**: Terminal-Konfiguration (`tournament-finder config …`):
+  show/get/set/unset/keys/wizard/generate-password/generate-token mit
+  Typ-Umwandlung und Validierung vor dem Schreiben
+- **service.py**: Daemon-Steuerung per Terminal (`tournament-finder
+  service status/start/stop/restart`, Windows: Task-Scheduler +
+  Prozesssteuerung)
 - **fetcher.py**: Ruft Turnierdaten von dbv.turnier.de ab und parst sie.
   Die Suche nutzt den DoSearch-AJAX-Endpunkt mit serverseitigem
   PLZ/Distanzfilter (Parameter müssen exakt dem echten Formular
@@ -194,7 +252,8 @@ Das Tool besteht aus mehreren Modulen:
 - **scheduler.py**: Berechnet aus `schedule.times`/`days_of_week` den
   nächsten Scan-Zeitpunkt (Daemon-Rhythmus)
 - **webserver.py**: Eingebetteter HTTP-Server (stdlib `ThreadingHTTPServer`)
-  mit Token-Auth für Dashboard und JSON-API
+  mit Token-/Passwort-Auth für Dashboard und JSON-API; lädt
+  web.token/web.password bei Dateiänderung hot neu (SecretWatcher)
 - **state.py**: Älterer Zustands-Manager (JSON-Datei). bleibt als Modul
   erhalten, wird aber im Hauptablauf nicht mehr verwendet – die SQLite-DB
   ist die einzige Quelle der Wahrheit.

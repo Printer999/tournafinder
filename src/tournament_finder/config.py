@@ -46,6 +46,7 @@ class WebConfig:
     host: str = "127.0.0.1"
     port: int = 8080
     token: str = ""
+    password: str = ""   # Browser-Login-Passwort; leer = Token dient als Passwort
 
 
 @dataclass
@@ -64,6 +65,46 @@ class AppConfig:
     notify_errors: bool = True
     error_notify_cooldown_minutes: int = 60
     log_file: str = ""
+    # Nur für die Installation relevant: true = Task-Scheduler nutzen,
+    # false = Autostart-Ordner (kein Admin nötig). Wird vom
+    # Installationsskript gesetzt/abgefragt.
+    admin_mode: bool = True
+    # Pfad der tatsächlich gelesenen Config-Datei (leer, wenn Defaults
+    # verwendet wurden). Wird u.a. vom Web-Server für den Secret-Hot-Reload
+    # benötigt.
+    config_path: str = ""
+
+
+def project_root() -> Path:
+    """Projektverzeichnis ermitteln (für Pfade/Exe-Suche).
+
+    Bei Editable-Installation (uv sync im Projekt) liegt die Package-Quelle
+    unter <root>/src/tournament_finder – dann ist parents[2] das Root.
+    Bei einer site-packages-Installation wird auf cwd zurückgefallen.
+    """
+    candidate = Path(__file__).resolve().parents[2]
+    if (candidate / "pyproject.toml").exists():
+        return candidate
+    return Path.cwd()
+
+
+def resolve_config_path(explicit: str | Path | None = None) -> Path:
+    """Pfad zur zu verwendenden config.yaml ermitteln – ohne sie zu lesen.
+
+    Reihenfolge wie bei load_config(): expliziter Pfad > Projekt-Root >
+    cwd. Gibt auch dann einen Pfad zurück, wenn keine Datei existiert
+    (dann würde eine neue Datei dort angelegt).
+    """
+    if explicit is not None:
+        return Path(explicit)
+    root_candidate = project_root() / "config.yaml"
+    if root_candidate.exists():
+        return root_candidate
+    cwd_candidate = Path.cwd() / "config.yaml"
+    if cwd_candidate.exists():
+        return cwd_candidate
+    # Nichts vorhanden: Projekt-Root bevorzugen, sonst cwd
+    return root_candidate if (project_root() / "pyproject.toml").exists() else cwd_candidate
 
 
 def _validate_config(config: AppConfig) -> None:
@@ -119,25 +160,15 @@ def _validate_config(config: AppConfig) -> None:
         raise ValueError("error_notify_cooldown_minutes muss >= 0 sein")
 
 
-def load_config(path: str | Path | None = None) -> AppConfig:
-    """Lade Konfiguration aus config.yaml oder verwende Defaults."""
-    if path is None:
-        # Suche config.yaml im Projektverzeichnis
-        candidates = [
-            Path(__file__).parent.parent.parent / "config.yaml",  # repo root
-            Path.cwd() / "config.yaml",
-        ]
-        for candidate in candidates:
-            if candidate.exists():
-                path = candidate
-                break
+def build_config(data: dict | None) -> AppConfig:
+    """AppConfig aus einem rohen YAML-Dict aufbauen und validieren.
 
-    if path is None or not Path(path).exists():
-        logger.info("Kein config.yaml gefunden, verwende Defaults")
-        return AppConfig()
-
-    with open(path, encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
+    Wird vom Konfigurationslader (load_config) und von der Terminal-
+    Konfiguration (configcli) verwendet, damit Änderungen vor dem
+    Schreiben auf dieselben Regeln geprüft werden wie beim Laden.
+    Unbekannte Schlüssel im Dict werden ignoriert (wie bei load_config).
+    """
+    data = data or {}
 
     loc = data.get("location", {})
     ntfy = data.get("ntfy", {})
@@ -175,13 +206,34 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             host=str(web.get("host", "127.0.0.1")),
             port=int(web.get("port", 8080)),
             token=str(web.get("token", "")),
+            password=str(web.get("password", "")),
         ),
         notify_errors=bool(data.get("notify_errors", True)),
         error_notify_cooldown_minutes=int(
             data.get("error_notify_cooldown_minutes", 60)
         ),
         log_file=str(data.get("log_file", "")),
+        admin_mode=bool(data.get("admin_mode", True)),
     )
 
     _validate_config(config)
+    return config
+
+
+def load_config(path: str | Path | None = None) -> AppConfig:
+    """Lade Konfiguration aus config.yaml oder verwende Defaults."""
+    resolved = resolve_config_path(path)
+
+    if not resolved.exists():
+        logger.info("Kein config.yaml gefunden, verwende Defaults")
+        config = build_config({})
+        config.config_path = str(resolved)
+        return config
+
+    # utf-8-sig: BOM (z.B. von PowerShell 5.1 Out-File) sicher entfernen
+    with open(resolved, encoding="utf-8-sig") as f:
+        data = yaml.safe_load(f) or {}
+
+    config = build_config(data)
+    config.config_path = str(resolved)
     return config

@@ -39,6 +39,15 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "Findet Badminton-Turniere im Umkreis (dbv.turnier.de) und "
             "benachrichtigt per ntfy.sh."
         ),
+        epilog=(
+            "Befehlsgruppen:\n"
+            "  tournament-finder config …    Konfiguration per Terminal verwalten\n"
+            "                                 (show, get, set, unset, wizard,\n"
+            "                                  generate-password, generate-token)\n"
+            "  tournament-finder service …   Daemon steuern (Windows:\n"
+            "                                  status, start, stop, restart)\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--config", type=Path, default=None,
@@ -364,7 +373,18 @@ def run_daemon(config: AppConfig) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     """Hauptfunktion des Tournament Finders."""
-    args = _parse_args(argv)
+    args_list = list(sys.argv[1:] if argv is None else argv)
+
+    # Neue Befehlsgruppen: "config" und "service" werden separat verarbeitet,
+    # damit die bestehende CLI (--daemon, --force, …) unverändert bleibt.
+    if args_list and args_list[0] == "config":
+        from .configcli import run_config_command
+        sys.exit(run_config_command(args_list[1:]))
+    if args_list and args_list[0] == "service":
+        from .service import run_service_command
+        sys.exit(run_service_command(args_list[1:]))
+
+    args = _parse_args(args_list)
 
     # Logging früh konfigurieren, damit Config-Validierung sichtbar ist
     _setup_logging(None, args.verbose)

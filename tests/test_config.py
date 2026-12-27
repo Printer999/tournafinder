@@ -129,6 +129,22 @@ log_file: "lauf.log"
         with pytest.raises(ValueError, match="cooldown"):
             load_config(p)
 
+    def test_web_password_und_admin_mode(self, tmp_path):
+        p = _write_yaml(tmp_path, """
+web:
+  enabled: true
+  token: "api-token"
+  password: "browser-passwort"
+admin_mode: false
+""")
+        config = load_config(p)
+        assert config.web.password == "browser-passwort"
+        assert config.admin_mode is False
+
+    def test_admin_mode_default_true(self):
+        from tournament_finder.config import AppConfig
+        assert AppConfig().admin_mode is True
+
 
 class TestValidation:
     def test_radius_muss_positiv_sein(self, tmp_path):

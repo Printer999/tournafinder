@@ -52,6 +52,7 @@ web:
   host: "127.0.0.1"     # nur lokal binden; Exponierung über Tunnel
   port: 8080
   token: "HIER-EIN-SICHERES-ZUFALLSTOKEN-EINTRAGEN"
+  password: ""           # Browser-Login-Passwort; leer = Token dient als Passwort
 
 # Fehlerbenachrichtigungen per ntfy (Daemon-Modus)
 notify_errors: true
@@ -59,3 +60,7 @@ error_notify_cooldown_minutes: 60   # max. 1 Fehler-Push pro Stunde
 
 # Logdatei für den Dauerbetrieb (leer = nur Konsole)
 log_file: "tournament-finder.log"
+
+# Autostart-Methode (nur Information; die Installation wählt automatisch):
+# true = Task-Scheduler, false = Autostart-Ordner (ohne Admin-Rechte)
+admin_mode: true

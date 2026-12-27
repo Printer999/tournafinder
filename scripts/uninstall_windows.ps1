@@ -1,7 +1,8 @@
 ﻿# ============================================================
 # Tournament Finder - Deinstallation unter Windows
 #
-# Entfernt den Task-Scheduler-Eintrag. Die Datendateien
+# Entfernt den Autostart-Eintrag (Task-Scheduler-Aufgabe und/oder
+# VBS-Starter im Autostart-Ordner). Die Datendateien
 # (tournaments.db, config.yaml, Logs) bleiben erhalten.
 #
 # Ausfuehren mit:
@@ -12,6 +13,7 @@ $ErrorActionPreference = "Stop"
 
 $TaskName = "TournamentFinder"
 
+# --- Task-Scheduler-Aufgabe entfernen (falls vorhanden) ---
 $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 if ($task) {
     Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
@@ -19,6 +21,16 @@ if ($task) {
     Write-Host "Task-Scheduler-Aufgabe '$TaskName' entfernt." -ForegroundColor Green
 } else {
     Write-Host "Keine Task-Scheduler-Aufgabe '$TaskName' gefunden." -ForegroundColor Yellow
+}
+
+# --- VBS-Starter im Autostart-Ordner entfernen (falls vorhanden) ---
+$startupDir = [Environment]::GetFolderPath("Startup")
+$vbsPath = Join-Path $startupDir "TournamentFinder.vbs"
+if (Test-Path $vbsPath) {
+    Remove-Item $vbsPath -Force
+    Write-Host "Autostart-Starter entfernt: $vbsPath" -ForegroundColor Green
+} else {
+    Write-Host "Kein Autostart-Starter im Autostart-Ordner gefunden." -ForegroundColor Yellow
 }
 
 Write-Host ""
