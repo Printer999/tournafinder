@@ -1,5 +1,5 @@
 # ============================================================
-# Tournament Finder - Cloudflare-Tunnel fuer Internet-Zugriff
+# Tournafinder - Cloudflare-Tunnel fuer Internet-Zugriff
 #
 # Startet einen Cloudflare-Quick-Tunnel zum lokalen Web-Server,
 # wartet auf die oeffentliche URL und oeffnet sie im Browser.
@@ -61,9 +61,9 @@ if (-not $cf) {
 }
 
 # --- Daemon laeuft? (nur Hinweis, kein Abbruch) ---
-$daemon = Get-Process -Name "tournament-finder" -ErrorAction SilentlyContinue
+$daemon = Get-Process -Name "tournafinder" -ErrorAction SilentlyContinue
 if (-not $daemon) {
-    Write-Host "Hinweis: Der Tournament-Finder-Daemon scheint nicht zu laufen." -ForegroundColor Yellow
+    Write-Host "Hinweis: Der Tournafinder-Daemon scheint nicht zu laufen." -ForegroundColor Yellow
     Write-Host "Der Tunnel wird trotzdem gestartet; der Browser zeigt sonst eine Verbindungsfehlerseite." -ForegroundColor Yellow
 }
 

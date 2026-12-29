@@ -139,7 +139,7 @@ def _nominatim_lookup(params: dict, cache_key: str) -> tuple[float, float] | Non
     _throttle_nominatim()
     url = "https://nominatim.openstreetmap.org/search"
     headers = {
-        "User-Agent": "Tournament-Finder/1.0 (+https://github.com/Printer999/tournament-finder)",
+        "User-Agent": "Tournafinder/1.0 (+https://github.com/Printer999/tournafinder)",
     }
 
     try:

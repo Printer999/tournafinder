@@ -1,5 +1,5 @@
 ﻿# ============================================================
-# Tournament Finder - Installation unter Windows
+# Tournafinder - Installation unter Windows
 #
 # Fragt alle relevanten Einstellungen ab, schreibt die
 # config.yaml und registriert den Autostart des Daemons:
@@ -14,9 +14,9 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
 $ConfigPath  = Join-Path $ProjectRoot "config.yaml"
-$TaskName    = "TournamentFinder"
+$TaskName    = "Tournafinder"
 
-Write-Host "=== Tournament Finder Installation ===" -ForegroundColor Cyan
+Write-Host "=== Tournafinder Installation ===" -ForegroundColor Cyan
 Write-Host ""
 
 # --- Admin-Rechte feststellen ---
@@ -150,7 +150,7 @@ $venvScripts = Join-Path $ProjectRoot ".venv\Scripts"
 $daemonProcs = @(Get-CimInstance Win32_Process | Where-Object {
     $_.CommandLine -and
     $_.CommandLine -like "*--daemon*" -and
-    ($_.CommandLine -like "*tournament-finder*" -or $_.CommandLine -like "*tournament_finder*")
+    ($_.CommandLine -like "*tournafinder*" -or $_.CommandLine -like "*tournafinder*")
 })
 foreach ($proc in $daemonProcs) {
     try {
@@ -168,7 +168,7 @@ if ($stoppedSomething) {
 
 # --- config.yaml schreiben ---
 $yaml = @"
-# Tournament Finder Konfiguration (generiert von install_windows.ps1 am $(Get-Date -Format 'dd.MM.yyyy HH:mm'))
+# Tournafinder Konfiguration (generiert von install_windows.ps1 am $(Get-Date -Format 'dd.MM.yyyy HH:mm'))
 
 location:
   postal_code: "$($postalCode.Trim())"
@@ -208,7 +208,7 @@ web:
 notify_errors: true
 error_notify_cooldown_minutes: 60
 
-log_file: "tournament-finder.log"
+log_file: "tournafinder.log"
 
 # Autostart-Methode (nur Dokuzweck; die Installation hat schon gewaehlt):
 # true = Task-Scheduler, false = Autostart-Ordner (ohne Admin-Rechte)
@@ -227,7 +227,7 @@ try {
     Pop-Location
 }
 
-$exe = Join-Path $ProjectRoot ".venv\Scripts\tournament-finder.exe"
+$exe = Join-Path $ProjectRoot ".venv\Scripts\tournafinder.exe"
 if (-not (Test-Path $exe)) {
     Write-Host "Fehler: $exe wurde nicht gefunden. Laeuft 'uv' im PATH?" -ForegroundColor Red
     exit 1
@@ -253,7 +253,7 @@ if ($useTaskScheduler) {
 
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
         -Settings $settings `
-        -Description "Tournament Finder: sucht Badminton-Turniere laut Zeitplan und benachrichtigt per ntfy.sh" `
+        -Description "Tournafinder: sucht Badminton-Turniere laut Zeitplan und benachrichtigt per ntfy.sh" `
         -Force | Out-Null
 
     Write-Host "Autostart: Task-Scheduler-Aufgabe '$TaskName' (beim Anmelden)." -ForegroundColor Green
@@ -261,7 +261,7 @@ if ($useTaskScheduler) {
     # Ohne Admin-Rechte: VBS-Starter im nutzerbezogenen Autostart-Ordner.
     # WScript.Shell.Run mit Fensterstyle 0 startet versteckt im Hintergrund.
     $startupDir = [Environment]::GetFolderPath("Startup")
-    $vbsPath = Join-Path $startupDir "TournamentFinder.vbs"
+    $vbsPath = Join-Path $startupDir "Tournafinder.vbs"
 
     $vbsContent = @"
 Set shell = CreateObject("WScript.Shell")
@@ -308,15 +308,15 @@ if ([string]::IsNullOrWhiteSpace($startNowAnswer) -or
     }
 }
 
-Write-Host "Logs:                $ProjectRoot\tournament-finder.log"
+Write-Host "Logs:                $ProjectRoot\tournafinder.log"
 if ($webEnabled -eq "true") {
     Write-Host "Web-Dashboard:       http://127.0.0.1:$webPortEffective/  (Login-Passwort siehe config.yaml: web.password)"
     Write-Host "Internet-Zugriff:    scripts\tunnel_cloudflare.ps1 oder scripts\tunnel_tailscale.ps1 ausfuehren"
 }
 Write-Host ""
 Write-Host "Tipp: Konfiguration jederzeit per Terminal anpassen, z.B.:" -ForegroundColor Cyan
-Write-Host "  tournament-finder config show          alle Einstellungen anzeigen"
-Write-Host "  tournament-finder config set web.password <pw> --restart   Passwort ändern + Daemon neu starten"
-Write-Host "  tournament-finder service restart      Daemon neu starten"
+Write-Host "  tournafinder config show          alle Einstellungen anzeigen"
+Write-Host "  tournafinder config set web.password <pw> --restart   Passwort ändern + Daemon neu starten"
+Write-Host "  tournafinder service restart      Daemon neu starten"
 Write-Host ""
 Write-Host "Wichtig fuer Internet-Zugriff auf die Datenbank: siehe README-Abschnitt 'Ueber das Internet zugreifen'." -ForegroundColor Yellow

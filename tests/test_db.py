@@ -6,8 +6,8 @@ from datetime import date, datetime
 
 import pytest
 
-from tournament_finder.db import TournamentDB
-from tournament_finder.fetcher import Tournament
+from tournafinder.db import TournamentDB
+from tournafinder.fetcher import Tournament
 
 
 def _tournament(tid: str = "t-1", name: str = "Offenes Turnier",

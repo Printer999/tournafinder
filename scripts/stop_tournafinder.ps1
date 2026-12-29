@@ -1,11 +1,11 @@
 # ============================================================
-# Tournament Finder - Daemon stoppen
+# Tournafinder - Daemon stoppen
 #
-# Beendet laufende Tournament-Finder-Prozesse (Launcher + Python)
+# Beendet laufende Tournafinder-Prozesse (Launcher + Python)
 # und prueft, ob der Web-Port freigegeben ist.
 #
 # Ausfuehren mit:
-#   powershell -ExecutionPolicy Bypass -File scripts\stop_tournament_finder.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\stop_tournafinder.ps1
 # ============================================================
 
 $ErrorActionPreference = "Stop"
@@ -37,9 +37,9 @@ print(w.get('port', 8080))
 
 function Get-ProjectProcesses {
     Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -in @("tournament-finder.exe", "python.exe") -and
+        $_.Name -in @("tournafinder.exe", "python.exe") -and
         $_.CommandLine -and
-        $_.CommandLine -like "*$VenvScripts*tournament-finder*"
+        $_.CommandLine -like "*$VenvScripts*tournafinder*"
     }
 }
 
@@ -50,14 +50,14 @@ $pids = @(Get-ProjectProcesses | Select-Object -ExpandProperty ProcessId)
 $listener = Get-NetTCPConnection -LocalPort $webPort -State Listen -ErrorAction SilentlyContinue
 foreach ($conn in @($listener)) {
     $proc = Get-Process -Id $conn.OwningProcess -ErrorAction SilentlyContinue
-    if ($proc -and $proc.ProcessName -in @("python", "tournament-finder")) {
+    if ($proc -and $proc.ProcessName -in @("python", "tournafinder")) {
         $pids += $conn.OwningProcess
     }
 }
 $pids = @($pids | Sort-Object -Unique)
 
 if ($pids.Count -eq 0) {
-    Write-Host "Tournament Finder laeuft nicht." -ForegroundColor Yellow
+    Write-Host "Tournafinder laeuft nicht." -ForegroundColor Yellow
     exit 0
 }
 
@@ -83,7 +83,7 @@ if ($stillRunning.Count -gt 0) {
     exit 1
 }
 
-Write-Host "Tournament Finder gestoppt." -ForegroundColor Green
+Write-Host "Tournafinder gestoppt." -ForegroundColor Green
 if (Get-NetTCPConnection -LocalPort $webPort -State Listen -ErrorAction SilentlyContinue) {
     Write-Host "Hinweis: Port $webPort ist weiterhin belegt (anderer Prozess)." -ForegroundColor Yellow
 }

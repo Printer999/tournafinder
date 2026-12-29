@@ -5,6 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
+.pytest_cache/
 
 # Virtual environments
 .venv
@@ -14,6 +15,7 @@ state.json
 state.json.bak
 state.json.tmp
 config.yaml
+config.yaml.bak
 
 # Geocoding-Cache (wird zur Laufzeit aufgebaut)
 geocache.json

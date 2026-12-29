@@ -1,4 +1,4 @@
-# Tournament Finder Konfiguration – Vorlage
+# Tournafinder Konfiguration – Vorlage
 # Kopieren nach config.yaml und anpassen.
 
 # Standort für Radius-Suche (PLZ, Ort)
@@ -59,7 +59,7 @@ notify_errors: true
 error_notify_cooldown_minutes: 60   # max. 1 Fehler-Push pro Stunde
 
 # Logdatei für den Dauerbetrieb (leer = nur Konsole)
-log_file: "tournament-finder.log"
+log_file: "tournafinder.log"
 
 # Autostart-Methode (nur Information; die Installation wählt automatisch):
 # true = Task-Scheduler, false = Autostart-Ordner (ohne Admin-Rechte)

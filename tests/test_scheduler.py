@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from tournament_finder.scheduler import (
+from tournafinder.scheduler import (
     describe_next,
     next_run,
     parse_days_of_week,

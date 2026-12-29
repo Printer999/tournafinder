@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tournament_finder.config import load_config
+from tournafinder.config import load_config
 
 
 def _write_yaml(tmp_path, content: str):
@@ -66,7 +66,7 @@ state_prune_days: 90
         # Defaults der Datenklasse direkt pruefen (load_config() ohne Pfad
         # findet zuerst die echte Projekt-config.yaml und ist damit nicht
         # isolierbar).
-        from tournament_finder.config import AppConfig
+        from tournafinder.config import AppConfig
         config = AppConfig()
         assert config.database_file == "tournaments.db"
         assert config.schedule.times == ["09:00", "21:00"]
@@ -142,7 +142,7 @@ admin_mode: false
         assert config.admin_mode is False
 
     def test_admin_mode_default_true(self):
-        from tournament_finder.config import AppConfig
+        from tournafinder.config import AppConfig
         assert AppConfig().admin_mode is True
 
 

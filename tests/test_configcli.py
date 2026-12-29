@@ -1,4 +1,4 @@
-"""Tests fuer die Terminal-Konfiguration (tournament-finder config …)."""
+"""Tests fuer die Terminal-Konfiguration (tournafinder config …)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import json
 import pytest
 import yaml
 
-from tournament_finder import configcli
-from tournament_finder.config import AppConfig
+from tournafinder import configcli
+from tournafinder.config import AppConfig
 
 
 @pytest.fixture()

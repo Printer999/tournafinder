@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tournament_finder import geolocation
-from tournament_finder.geolocation import (
+from tournafinder import geolocation
+from tournafinder.geolocation import (
     get_coordinates,
     haversine_km,
 )

@@ -6,7 +6,7 @@ from datetime import date
 
 from bs4 import BeautifulSoup
 
-from tournament_finder.fetcher import (
+from tournafinder.fetcher import (
     _parse_date,
     _parse_deadline,
     _parse_tournament_item,

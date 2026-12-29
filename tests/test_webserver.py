@@ -13,10 +13,10 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from tournament_finder.config import AppConfig, WebConfig
-from tournament_finder.db import TournamentDB
-from tournament_finder.fetcher import Tournament
-from tournament_finder.webserver import _make_handler
+from tournafinder.config import AppConfig, WebConfig
+from tournafinder.db import TournamentDB
+from tournafinder.fetcher import Tournament
+from tournafinder.webserver import _make_handler
 
 TOKEN = "test-token-123"
 PASSWORD = "test-passwort-456"
@@ -207,7 +207,7 @@ class TestDashboard:
             assert resp.status == 200
             assert "text/html" in resp.headers.get("Content-Type", "")
             body = resp.read().decode("utf-8")
-            assert "Tournament Finder" in body
+            assert "Tournafinder" in body
             assert "Test-Cup" in body
             assert '<link rel="stylesheet" href="/style.css">' in body
 
@@ -300,7 +300,7 @@ class TestNotFound:
 
 class TestWebConfigDefaults:
     def test_start_web_server_deaktiviert_liefert_none(self):
-        from tournament_finder.webserver import start_web_server
+        from tournafinder.webserver import start_web_server
         config = AppConfig()
         config.web = WebConfig(enabled=False)
         # db wird nicht gebraucht, wenn disabled
@@ -326,7 +326,7 @@ class TestSecretHotReload:
 
     @pytest.fixture()
     def hot_server(self, db, secret_file):
-        from tournament_finder.webserver import SecretWatcher
+        from tournafinder.webserver import SecretWatcher
         watcher = SecretWatcher(secret_file)
         httpd = ThreadingHTTPServer(
             ("127.0.0.1", 0), _make_handler(db, "", "", secret_watcher=watcher)

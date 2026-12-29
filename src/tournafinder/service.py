@@ -1,6 +1,6 @@
-"""Daemon-Steuerung des Tournament Finders per Terminal (Windows).
+"""Daemon-Steuerung des Tournafinders per Terminal (Windows).
 
-Befehlsgruppe ``tournament-finder service``:
+Befehlsgruppe ``tournafinder service``:
 
 - ``status``   Läuft der Daemon? (Task-Scheduler + Prozesse + Web-Port)
 - ``start``    Daemon starten (Task-Scheduler, falls registriert; sonst
@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-TASK_NAME = "TournamentFinder"
+TASK_NAME = "Tournafinder"
 
 
 # ---------------------------------------------------------------------------
@@ -83,17 +83,17 @@ def task_state() -> str:
 def find_daemon_processes() -> list[dict]:
     """Laufende Daemon-Prozesse über Name + Kommandozeile identifizieren.
 
-    Gefiltert wird nach Prozessname (tournament-finder.exe / python.exe)
+    Gefiltert wird nach Prozessname (tournafinder.exe / python.exe)
     UND '--daemon' im Kommandozeilen-Text – so bleiben Einmal-Läufe
-    (tournament-finder --force), dieser CLI-Aufruf und die eigenen
+    (tournafinder --force), dieser CLI-Aufruf und die eigenen
     Abfrage-PowerShell-Helfer unberührt.
     """
     command = (
         "$procs = @(Get-CimInstance Win32_Process | Where-Object { "
-        "$_.Name -in @('tournament-finder.exe', 'python.exe', 'pythonw.exe') -and "
+        "$_.Name -in @('tournafinder.exe', 'python.exe', 'pythonw.exe') -and "
         "$_.CommandLine -and $_.CommandLine -like '*--daemon*' -and "
-        "($_.CommandLine -like '*tournament-finder*' -or "
-        "$_.CommandLine -like '*tournament_finder*') "
+        "($_.CommandLine -like '*tournafinder*' -or "
+        "$_.CommandLine -like '*tournafinder*') "
         "}); "
         "$procs | Select-Object ProcessId, Name, CommandLine | "
         "ConvertTo-Json -Compress"
@@ -147,12 +147,12 @@ def _web_port() -> int | None:
 def _daemon_launch_command() -> list[str]:
     """Kommando, mit dem der Daemon gestartet werden kann."""
     scripts_dir = Path(sys.executable).parent
-    exe_name = "tournament-finder.exe" if os.name == "nt" else "tournament-finder"
+    exe_name = "tournafinder.exe" if os.name == "nt" else "tournafinder"
     exe = scripts_dir / exe_name
     if exe.exists():
         return [str(exe), "--daemon"]
     # Fallback: Modul-Start mit dem aktuellen Interpreter
-    return [sys.executable, "-m", "tournament_finder", "--daemon"]
+    return [sys.executable, "-m", "tournafinder", "--daemon"]
 
 
 def start_daemon() -> tuple[bool, str]:
@@ -196,7 +196,7 @@ def start_daemon() -> tuple[bool, str]:
     if find_daemon_processes():
         return True, "Daemon im Hintergrund gestartet."
     return True, ("Start beauftragt – Daemon-Prozess noch nicht sichtbar. "
-                  "Log prüfen: tournament-finder.log")
+                  "Log prüfen: tournafinder.log")
 
 
 def stop_daemon() -> tuple[bool, str]:
@@ -313,14 +313,14 @@ def status() -> tuple[bool, str]:
 
 
 def run_service_command(argv: list[str]) -> int:
-    """CLI-Gruppe 'tournament-finder service …' ausführen; Exit-Code liefern."""
+    """CLI-Gruppe 'tournafinder service …' ausführen; Exit-Code liefern."""
     parser = argparse.ArgumentParser(
-        prog="tournament-finder service",
-        description="Daemon des Tournament Finders steuern (Windows).",
+        prog="tournafinder service",
+        description="Daemon des Tournafinders steuern (Windows).",
         epilog=(
             "Beispiele:\n"
-            "  tournament-finder service status\n"
-            "  tournament-finder service restart\n"
+            "  tournafinder service status\n"
+            "  tournafinder service restart\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

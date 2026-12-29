@@ -85,7 +85,7 @@ def notify_error(
     priority: int = 5,
 ) -> bool:
     """Sende Fehler-Benachrichtigung ueber ntfy.sh."""
-    title = "\u26a0\ufe0f Tournament-Finder Fehler"
+    title = "\u26a0\ufe0f Tournafinder Fehler"
 
     # Nachricht auf vernünftige Länge begrenzen
     message_text = error_message.strip()
@@ -93,7 +93,7 @@ def notify_error(
         message_text = message_text[:1500] + " … [gekürzt]"
 
     message = (
-        f"\u26a0\ufe0f **Der Tournament-Finder ist auf einen Fehler gestoßen.**\n\n"
+        f"\u26a0\ufe0f **Der Tournafinder ist auf einen Fehler gestoßen.**\n\n"
         f"```\n{message_text}\n```"
     )
     if context:

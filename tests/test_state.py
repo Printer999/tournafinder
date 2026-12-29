@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date, timedelta
 
-from tournament_finder.state import AppState, TournamentState
+from tournafinder.state import AppState, TournamentState
 
 
 class TestNotifiedTracking:

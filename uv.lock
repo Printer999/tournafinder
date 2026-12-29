@@ -182,8 +182,8 @@ wheels = [
 ]
 
 [[package]]
-name = "tournament-finder"
-version = "0.2.0"
+name = "tournafinder"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

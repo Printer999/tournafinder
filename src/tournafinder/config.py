@@ -1,4 +1,4 @@
-"""Konfigurationslader fuer Tournament Finder."""
+"""Konfigurationslader fuer Tournafinder."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ def project_root() -> Path:
     """Projektverzeichnis ermitteln (für Pfade/Exe-Suche).
 
     Bei Editable-Installation (uv sync im Projekt) liegt die Package-Quelle
-    unter <root>/src/tournament_finder – dann ist parents[2] das Root.
+    unter <root>/src/tournafinder – dann ist parents[2] das Root.
     Bei einer site-packages-Installation wird auf cwd zurückgefallen.
     """
     candidate = Path(__file__).resolve().parents[2]

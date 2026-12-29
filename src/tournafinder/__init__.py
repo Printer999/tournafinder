@@ -1,8 +1,8 @@
-"""Hauptmodul fuer Tournament Finder.
+"""Hauptmodul fuer Tournafinder.
 
 Unterstuetzt zwei Betriebsarten:
-- Einmaliger Lauf:   tournament-finder [--force] [--dry-run]
-- Daemon (Hintergrundprozess, zeitgesteuert):  tournament-finder --daemon
+- Einmaliger Lauf:   tournafinder [--force] [--dry-run]
+- Daemon (Hintergrundprozess, zeitgesteuert):  tournafinder --daemon
 """
 
 from __future__ import annotations
@@ -30,21 +30,23 @@ from .scheduler import next_run, parse_days_of_week, parse_times
 
 logger = logging.getLogger(__name__)
 
+__version__ = "1.0.0"
+
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Kommandozeilen-Argumente auswerten."""
     parser = argparse.ArgumentParser(
-        prog="tournament-finder",
+        prog="tournafinder",
         description=(
             "Findet Badminton-Turniere im Umkreis (dbv.turnier.de) und "
             "benachrichtigt per ntfy.sh."
         ),
         epilog=(
             "Befehlsgruppen:\n"
-            "  tournament-finder config …    Konfiguration per Terminal verwalten\n"
+            "  tournafinder config …    Konfiguration per Terminal verwalten\n"
             "                                 (show, get, set, unset, wizard,\n"
             "                                  generate-password, generate-token)\n"
-            "  tournament-finder service …   Daemon steuern (Windows:\n"
+            "  tournafinder service …   Daemon steuern (Windows:\n"
             "                                  status, start, stop, restart)\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -68,6 +70,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--verbose", "-v", action="store_true",
         help="Debug-Logging aktivieren",
+    )
+    parser.add_argument(
+        "--version", action="version",
+        version=f"%(prog)s {__version__}",
     )
     return parser.parse_args(argv)
 
@@ -138,7 +144,7 @@ def run_scan(config: AppConfig, dry_run: bool = False,
     today = date.today()
 
     try:
-        logger.info("=== Tournament Finder gestartet ===")
+        logger.info("=== Tournafinder gestartet ===")
         if dry_run:
             logger.info("DRY-RUN-Modus: keine Benachrichtigungen, kein Datenbank-write")
         logger.info("Standort: %s (%s)", config.location.name, config.location.postal_code)
@@ -295,7 +301,7 @@ def run_scan(config: AppConfig, dry_run: bool = False,
                 notifications_sent=notifications_sent,
             )
 
-        logger.info("=== Tournament Finder beendet ===")
+        logger.info("=== Tournafinder beendet ===")
 
     except Exception as e:
         # Fehler in der Datenbank historisieren und per ntfy melden
@@ -372,7 +378,7 @@ def run_daemon(config: AppConfig) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Hauptfunktion des Tournament Finders."""
+    """Hauptfunktion des Tournafinders."""
     args_list = list(sys.argv[1:] if argv is None else argv)
 
     # Neue Befehlsgruppen: "config" und "service" werden separat verarbeitet,

@@ -1,5 +1,5 @@
 # ============================================================
-# Tournament Finder - Tailscale-Zugriff
+# Tournafinder - Tailscale-Zugriff
 #
 # Oeffnet die lokale Web-Oberflaeche ueber die Tailscale-IP des
 # eigenen Rechners. Tailscale muss installiert sein und der Rechner

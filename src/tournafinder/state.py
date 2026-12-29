@@ -25,7 +25,7 @@ class TournamentState:
 
 @dataclass
 class AppState:
-    """Gesamtzustand des Tournament Finders."""
+    """Gesamtzustand des Tournafinders."""
     last_scan: str = ""  # ISO-Format YYYY-MM-DD
     tournaments: dict[str, TournamentState] = field(default_factory=dict)
 

@@ -1,6 +1,6 @@
-"""Ausgiebige Konfiguration des Tournament Finders per Terminal.
+"""Ausgiebige Konfiguration des Tournafinders per Terminal.
 
-Verfügbare Befehle (Gruppe ``tournament-finder config``):
+Verfügbare Befehle (Gruppe ``tournafinder config``):
 
 - ``show [--secrets]``      Alle Einstellungen als Tabelle anzeigen
                             (Geheimnisse geschwärzt, außer mit --secrets)
@@ -20,7 +20,7 @@ Alle Schreiboperationen prüfen die komplette Konfiguration vor dem
 Validierungsfehler wird die Datei NICHT angefasst. Gesicherte Werte
 (web.token, web.password) werden vom laufenden Daemon beim nächsten
 Login-Check automatisch übernommen (Hot-Reload) – andere Änderungen
-erfordern einen Daemon-Neustart (``tournament-finder service restart``).
+erfordern einen Daemon-Neustart (``tournafinder service restart``).
 """
 
 from __future__ import annotations
@@ -221,8 +221,8 @@ def unset_dotted(data: dict, key: str) -> bool:
 def dump_yaml(data: dict) -> str:
     """Dict als wohlgeformtes YAML mit Header serialisieren."""
     header = (
-        "# Tournament Finder Konfiguration\n"
-        f"# Zuletzt bearbeitet mit 'tournament-finder config' am "
+        "# Tournafinder Konfiguration\n"
+        f"# Zuletzt bearbeitet mit 'tournafinder config' am "
         f"{datetime.now().strftime('%d.%m.%Y %H:%M')}\n"
         "# Vollständige Beschreibung aller Optionen: config.example.yaml / README.md\n"
         "\n"
@@ -310,7 +310,7 @@ def _restart_hint(keys_changed: list[str]) -> str:
     if cold:
         lines.append(
             "Hinweis: Änderung wird erst nach Daemon-Neustart wirksam:\n"
-            "  tournament-finder service restart"
+            "  tournafinder service restart"
         )
     return "\n".join(lines)
 
@@ -361,7 +361,7 @@ def cmd_show(args) -> int:
 
     print()
     print("Geheime Werte werden nur mit --secrets im Klartext angezeigt.")
-    print("Ändern einzelner Werte: tournament-finder config set <schlüssel> <wert>")
+    print("Ändern einzelner Werte: tournafinder config set <schlüssel> <wert>")
     return 0
 
 
@@ -398,8 +398,8 @@ def cmd_keys(args) -> int:
         secret = " (geheim)" if spec.secret else ""
         print(f"  {spec.name:<{width}}  {spec.type:<8} {spec.description}{secret}")
     print()
-    print("Werte setzen:  tournament-finder config set <schlüssel> <wert>")
-    print("Werte löschen: tournament-finder config unset <schlüssel>")
+    print("Werte setzen:  tournafinder config set <schlüssel> <wert>")
+    print("Werte löschen: tournafinder config unset <schlüssel>")
     return 0
 
 
@@ -505,11 +505,11 @@ def cmd_generate_secret(args, which: str) -> int:
         # Freundlicher Hinweis, wenn web noch deaktiviert ist
         if which == "password" and not bool((raw.get("web") or {}).get("enabled", False)):
             print("Hinweis: web.enabled ist false – der Web-Server startet nicht.")
-            print("  Aktivieren mit: tournament-finder config set web.enabled true")
+            print("  Aktivieren mit: tournafinder config set web.enabled true")
         print(_restart_hint([key_name]))
     else:
         print(f"Noch nicht in der Konfiguration. Übernehmen mit:\n"
-              f"  tournament-finder config generate-{which} --apply")
+              f"  tournafinder config generate-{which} --apply")
     return 0
 
 
@@ -523,7 +523,7 @@ def cmd_wizard(args) -> int:
         print(f"WARNUNG: Vorhandene Konfiguration ist ungültig: {e}", file=sys.stderr)
         config = None
 
-    print("=== Tournament Finder – Konfigurations-Assistent ===")
+    print("=== Tournafinder – Konfigurations-Assistent ===")
     print(f"Datei: {path}")
     print("Jeweils Enter = aktuellen Wert behalten. Eingabe mit 'g' generiert")
     print("bei geheimen Werten ein sicheres Zufallszeichen.")
@@ -595,7 +595,7 @@ def _require_key(name: str) -> KeySpec:
     if suggestions:
         message += f" – meinten Sie: {', '.join(suggestions)}?"
     else:
-        message += " – verfügbare Schlüssel: tournament-finder config keys"
+        message += " – verfügbare Schlüssel: tournafinder config keys"
     raise SystemExit(f"Fehler: {message}")
 
 
@@ -612,18 +612,18 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 
 
 def run_config_command(argv: list[str]) -> int:
-    """CLI-Gruppe 'tournament-finder config …' ausführen; Exit-Code liefern."""
+    """CLI-Gruppe 'tournafinder config …' ausführen; Exit-Code liefern."""
     parser = argparse.ArgumentParser(
-        prog="tournament-finder config",
+        prog="tournafinder config",
         description=(
-            "Konfiguration des Tournament Finders per Terminal verwalten."
+            "Konfiguration des Tournafinders per Terminal verwalten."
         ),
         epilog=(
             "Beispiele:\n"
-            "  tournament-finder config show --secrets\n"
-            "  tournament-finder config set web.password <neues-passwort> --restart\n"
-            "  tournament-finder config generate-password --apply\n"
-            "  tournament-finder config wizard\n"
+            "  tournafinder config show --secrets\n"
+            "  tournafinder config set web.password <neues-passwort> --restart\n"
+            "  tournafinder config generate-password --apply\n"
+            "  tournafinder config wizard\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

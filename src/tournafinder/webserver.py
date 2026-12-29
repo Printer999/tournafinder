@@ -178,7 +178,7 @@ def _make_handler(db: TournamentDB, token: str, password: str = "",
             login_failures.setdefault(ip, []).append(time.monotonic())
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "TournamentFinder/0.3"
+        server_version = "tournafinder/1.0"
 
         def log_message(self, fmt, *args):  # noqa: A003
             logger.debug("web: %s - %s", self.address_string(), fmt % args)
@@ -584,12 +584,12 @@ def _render_login_page(error: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Tournament Finder – Login</title>
+<title>Tournafinder – Login</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="login-body">
 <div class="card login-card">
-<h1>🏸 Tournament Finder</h1>
+<h1>🏸 Tournafinder</h1>
 {error_html}
 <form method="post" action="/login">
   <label for="password">Passwort</label>
@@ -654,14 +654,14 @@ def _render_dashboard(tournaments: list[dict], runs: list[dict]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="60">
 <meta name="robots" content="noindex, nofollow">
-<title>Tournament Finder</title>
+<title>Tournafinder</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="page">
 <header class="page-header">
   <div>
-    <h1>🏸 Tournament Finder</h1>
+    <h1>🏸 Tournafinder</h1>
     <p class="subtitle">{count} kommende Turniere in der Datenbank</p>
   </div>
   <a class="btn" href="/logout">Abmelden</a>
@@ -732,7 +732,7 @@ def start_web_server(config: AppConfig, db: TournamentDB) -> ThreadingHTTPServer
 
     thread = threading.Thread(
         target=server.serve_forever,
-        name="tournament-finder-web",
+        name="tournafinder-web",
         daemon=True,
     )
     thread.start()

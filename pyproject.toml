@@ -1,17 +1,33 @@
 [project]
-name = "tournament-finder"
-version = "0.2.0"
-description = "Findet Badminton-Turniere im Umkreis (dbv.turnier.de) und benachrichtigt per ntfy.sh"
+name = "tournafinder"
+version = "1.0.0"
+description = "Findet Badminton-Turniere im Umkreis (dbv.turnier.de), benachrichtigt per ntfy.sh und stellt die Datenbank als Web-Dashboard bereit"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Printer999", email = "nils.rink.ul@gmail.com" }
 ]
 requires-python = ">=3.15"
+keywords = ["badminton", "turniere", "dbv", "ntfy", "scraper", "sqlite"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Sports",
+]
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "pyyaml>=6.0",
     "requests>=2.34.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Printer999/tournafinder"
+Repository = "https://github.com/Printer999/tournafinder"
+Issues = "https://github.com/Printer999/tournafinder/issues"
 
 [dependency-groups]
 dev = [
@@ -19,7 +35,7 @@ dev = [
 ]
 
 [project.scripts]
-tournament-finder = "tournament_finder:main"
+tournafinder = "tournafinder:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]

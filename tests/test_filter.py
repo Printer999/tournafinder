@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from tournament_finder.fetcher import Tournament
-from tournament_finder.filter import filter_tournaments
+from tournafinder.fetcher import Tournament
+from tournafinder.filter import filter_tournaments
 
 
 def _make_tournament(
@@ -66,16 +66,16 @@ class TestDistance:
 
     def test_ohne_plz_fail_open(self, monkeypatch):
         # Ort nicht geokodierbar -> fail-open: Turnier bleibt erhalten
-        monkeypatch.setattr("tournament_finder.filter.get_city_coordinates", lambda city: None)
+        monkeypatch.setattr("tournafinder.filter.get_city_coordinates", lambda city: None)
         t = _make_tournament(location="Blaustein", start_date=date(2026, 3, 15))
         result = filter_tournaments([t], "89134", 50, None, None)
         assert len(result.new_tournaments) == 1
 
     def test_geocodierter_ort_ausserhalb_radius(self, monkeypatch):
         # Ort per Geocoding weit entfernt (Freiburg ~146 km) -> wird gefiltert
-        from tournament_finder.geolocation import Coordinates
+        from tournafinder.geolocation import Coordinates
         monkeypatch.setattr(
-            "tournament_finder.filter.get_city_coordinates",
+            "tournafinder.filter.get_city_coordinates",
             lambda city: Coordinates(latitude=47.995, longitude=7.852),
         )
         t = _make_tournament(location="TV Freiburg | Freiburg", start_date=date(2026, 3, 15))
@@ -84,9 +84,9 @@ class TestDistance:
 
     def test_geocodierter_ort_im_radius(self, monkeypatch):
         # Ort per Geocoding in der Nähe (Neu-Ulm ~36 km) -> bleibt erhalten
-        from tournament_finder.geolocation import Coordinates
+        from tournafinder.geolocation import Coordinates
         monkeypatch.setattr(
-            "tournament_finder.filter.get_city_coordinates",
+            "tournafinder.filter.get_city_coordinates",
             lambda city: Coordinates(latitude=48.32, longitude=10.25),
         )
         t = _make_tournament(location="BSV Neu-Ulm | Neu-Ulm", start_date=date(2026, 3, 15))

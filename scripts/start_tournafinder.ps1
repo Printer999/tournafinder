@@ -1,18 +1,18 @@
 # ============================================================
-# Tournament Finder - Daemon starten
+# Tournafinder - Daemon starten
 #
 # Startet den Daemon (inkl. Web-Server) versteckt im Hintergrund,
 # sofern er nicht bereits laeuft.
 #
 # Ausfuehren mit:
-#   powershell -ExecutionPolicy Bypass -File scripts\start_tournament_finder.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\start_tournafinder.ps1
 # ============================================================
 
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
 $ConfigPath  = Join-Path $ProjectRoot "config.yaml"
-$Exe         = Join-Path $ProjectRoot ".venv\Scripts\tournament-finder.exe"
+$Exe         = Join-Path $ProjectRoot ".venv\Scripts\tournafinder.exe"
 $VenvScripts = Join-Path $ProjectRoot ".venv\Scripts"
 
 # --- Web-Konfiguration lesen (Port/Enabled) ---
@@ -43,9 +43,9 @@ print(w.get('port', 8080))
 
 function Get-ProjectProcesses {
     Get-CimInstance Win32_Process | Where-Object {
-        $_.Name -in @("tournament-finder.exe", "python.exe") -and
+        $_.Name -in @("tournafinder.exe", "python.exe") -and
         $_.CommandLine -and
-        $_.CommandLine -like "*$VenvScripts*tournament-finder*"
+        $_.CommandLine -like "*$VenvScripts*tournafinder*"
     }
 }
 
@@ -56,7 +56,7 @@ if ($webEnabled) {
     $listener = Get-NetTCPConnection -LocalPort $webPort -State Listen -ErrorAction SilentlyContinue
 }
 if ($existing.Count -gt 0 -or $listener) {
-    Write-Host "Tournament Finder laeuft bereits." -ForegroundColor Yellow
+    Write-Host "Tournafinder laeuft bereits." -ForegroundColor Yellow
     if ($listener) {
         Write-Host "Web-Dashboard: http://127.0.0.1:$webPort/"
     }
@@ -80,7 +80,7 @@ for ($i = 0; $i -lt 20; $i++) {
     if (@(Get-ProjectProcesses).Count -gt 0) { $started = $true; break }
 }
 if (-not $started) {
-    Write-Host "Daemon konnte nicht gestartet werden. Siehe tournament-finder.log." -ForegroundColor Red
+    Write-Host "Daemon konnte nicht gestartet werden. Siehe tournafinder.log." -ForegroundColor Red
     exit 1
 }
 
@@ -90,12 +90,12 @@ if ($webEnabled) {
         Start-Sleep -Milliseconds 500
     }
     if (Get-NetTCPConnection -LocalPort $webPort -State Listen -ErrorAction SilentlyContinue) {
-        Write-Host "Tournament Finder gestartet." -ForegroundColor Green
+        Write-Host "Tournafinder gestartet." -ForegroundColor Green
         Write-Host "Web-Dashboard: http://127.0.0.1:$webPort/"
     } else {
-        Write-Host "Tournament Finder gestartet, Web-Server lauscht aber noch nicht auf Port $webPort." -ForegroundColor Yellow
-        Write-Host "Siehe tournament-finder.log."
+        Write-Host "Tournafinder gestartet, Web-Server lauscht aber noch nicht auf Port $webPort." -ForegroundColor Yellow
+        Write-Host "Siehe tournafinder.log."
     }
 } else {
-    Write-Host "Tournament Finder gestartet (Web-Server deaktiviert)." -ForegroundColor Green
+    Write-Host "Tournafinder gestartet (Web-Server deaktiviert)." -ForegroundColor Green
 }
